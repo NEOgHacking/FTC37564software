@@ -9,24 +9,33 @@ import com.qualcomm.robotcore.hardware.CRServo;
 @TeleOp
 
 public class Two_Wheel extends LinearOpMode {
-    private DcMotor motorBackLeft;
-    private DcMotor motorBackRight;
+    private DcMotor motorFrontLeft;
+    private DcMotor motorFrontRight;
     private CRServo servo1;
 
     void drive(double x, double y, double zr) {
-        motorBackLeft.setPower(y+zr);
-        motorBackRight.setPower(y-zr);
+        motorFrontLeft.setPower(y+zr);
+        motorFrontRight.setPower(y-zr);
+    }
+
+    double prev_pos = 0;
+    double prev_time = 0;
+    double speed_calc() {
+        double pos = motorFrontLeft.getCurrentPosition();
+        double speed = (pos-prev_pos)/(time/prev_time);
+        prev_pos = pos;
+        prev_time = time;
+        return speed;
     }
     @Override
     public void runOpMode() {
-        motorBackLeft = hardwareMap.get(DcMotor.class, "motorBackLeft");
-        motorBackRight = hardwareMap.get(DcMotor.class, "motorBackRight");
+        motorFrontLeft = hardwareMap.get(DcMotor.class, "motorFrontLeft");
+        motorFrontRight = hardwareMap.get(DcMotor.class, "motorFrontRight");
         servo1 = hardwareMap.get(CRServo.class, "servo");
+        motorFrontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        motorBackLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-
-        motorBackLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        motorBackRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motorFrontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motorFrontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         telemetry.addData("Status", "Initialized");
         telemetry.update();
@@ -41,6 +50,8 @@ public class Two_Wheel extends LinearOpMode {
             double zr = gamepad1.right_stick_x;
             drive(x, y, zr);
             servo1.setPower(gamepad1.right_stick_y);
+            double motor_speed = speed_calc();
+            telemetry.addData("Speed: ", motor_speed);
             telemetry.update();
         }
     }
