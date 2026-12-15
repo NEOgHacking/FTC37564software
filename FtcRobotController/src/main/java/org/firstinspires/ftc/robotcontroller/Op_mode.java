@@ -3,17 +3,19 @@ package org.firstinspires.ftc.robotcontroller;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.CRServo;
 
 @TeleOp
 
 public class Op_mode extends LinearOpMode {
-    private DcMotor motorFrontLeft;
-    //private DcMotor motorFrontRight;
-    private DcMotor motorBackLeft;
-    private DcMotor motorBackRight;
+    private DcMotorEx motorFrontLeft;
+    private DcMotorEx motorFrontRight;
+    private DcMotorEx motorBackLeft;
+    private DcMotorEx motorBackRight;
     private DcMotor motorIntake;
+    private DcMotor motorFlyWheel;
     private CRServo servo1;
 
     boolean intake_forward = false;
@@ -23,25 +25,27 @@ public class Op_mode extends LinearOpMode {
 
     void drive(double x, double y, double zr) {
         motorFrontLeft.setPower(y+x+zr);
-        //motorFrontRight.setPower(y+x-zr);
+        motorFrontRight.setPower(y-x-zr);
         motorBackLeft.setPower(y-x+zr);
-        motorBackRight.setPower(y-x-zr);
+        motorBackRight.setPower(y+x-zr);
     }
     @Override
     public void runOpMode() {
-        motorFrontLeft = hardwareMap.get(DcMotor.class, "motorFrontLeft");
-        //motorFrontRight = hardwareMap.get(DcMotor.class, "motorFrontRight");
-        motorBackLeft = hardwareMap.get(DcMotor.class, "motorBackLeft");
-        motorBackRight = hardwareMap.get(DcMotor.class, "motorBackRight");
+        motorFrontLeft = hardwareMap.get(DcMotorEx.class, "motorFrontLeft");
+        motorFrontRight = hardwareMap.get(DcMotorEx.class, "motorFrontRight");
+        motorBackLeft = hardwareMap.get(DcMotorEx.class, "motorBackLeft");
+        motorBackRight = hardwareMap.get(DcMotorEx.class, "motorBackRight");
         motorIntake = hardwareMap.get(DcMotor.class, "motorIntake");
+        motorFlyWheel = hardwareMap.get(DcMotor.class, "motorFlyWheel");
         servo1 = hardwareMap.get(CRServo.class, "servo");
 
-        //motorFrontRight.setDirection(DcMotorSimple.Direction.REVERSE);
+        motorFrontRight.setDirection(DcMotorSimple.Direction.REVERSE);
         motorBackRight.setDirection(DcMotorSimple.Direction.REVERSE);
         motorIntake.setDirection(DcMotorSimple.Direction.REVERSE);
+        motorFlyWheel.setDirection(DcMotorSimple.Direction.REVERSE);
 
         motorFrontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        //motorFrontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motorFrontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         motorBackLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         motorBackRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -81,6 +85,14 @@ public class Op_mode extends LinearOpMode {
             if (gamepad1.rightBumperWasPressed()) {
                 if (intake_speed < 1) intake_speed += 0.05;
             }
+
+            if (gamepad1.crossWasPressed()) {
+                motorFlyWheel.setPower(intake_speed);
+            }
+            if (gamepad1.circleWasPressed()) {
+                motorFlyWheel.setPower(0);
+            }
+
             telemetry.addData("MotorFrontLeft", motorFrontLeft.getCurrentPosition());
             telemetry.addData("MotorBackLeft", motorBackLeft.getCurrentPosition());
             telemetry.addData("MotorBackRight", motorBackRight.getCurrentPosition());
