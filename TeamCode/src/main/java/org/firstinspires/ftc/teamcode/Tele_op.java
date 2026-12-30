@@ -2,12 +2,14 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.ColorRangeSensor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoControllerEx;
 
 import org.firstinspires.ftc.teamcode.subsystems.Drive;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 @TeleOp
 public class Tele_op extends LinearOpMode {
@@ -15,15 +17,17 @@ public class Tele_op extends LinearOpMode {
     private DcMotorEx FrontRight;
     private DcMotorEx BackLeft;
     private DcMotorEx BackRight;
-    private DcMotor Intake;
-    private DcMotor FlyWheel;
-    private DcMotor Transfer;
-    private CRServo servo1;
+    private DcMotorEx Intake;
+    private DcMotorEx FlyWheel;
+    private DcMotorEx Transfer;
+    private Servo TurretRot;
+    private ColorRangeSensor ColorRange;
     boolean intake_forward = false;
     boolean intake_backward = false;
     double intake_speed = 1;
 
     Drive drivetrain = new Drive();
+    Shooter shooter = new Shooter();
 
     @Override
     public void runOpMode() {
@@ -31,15 +35,15 @@ public class Tele_op extends LinearOpMode {
         FrontRight = hardwareMap.get(DcMotorEx.class, "FrontRight");
         BackLeft = hardwareMap.get(DcMotorEx.class, "BackLeft");
         BackRight = hardwareMap.get(DcMotorEx.class, "BackRight");
-        Intake = hardwareMap.get(DcMotor.class, "Intake");
-        FlyWheel = hardwareMap.get(DcMotor.class, "FlyWheel");
-        Transfer = hardwareMap.get(DcMotor.class, "Transfer");
-        servo1 = hardwareMap.get(CRServo.class, "servo");
+        Intake = hardwareMap.get(DcMotorEx.class, "Intake");
+        FlyWheel = hardwareMap.get(DcMotorEx.class, "FlyWheel");
+        Transfer = hardwareMap.get(DcMotorEx.class, "Transfer");
+        TurretRot = hardwareMap.get(Servo.class, "servo");
+        ColorRange = hardwareMap.get(ColorRangeSensor.class, "ColorRange");
 
         Intake.setDirection(DcMotorSimple.Direction.REVERSE);
-        FlyWheel.setDirection(DcMotorSimple.Direction.REVERSE);
-        Transfer.setDirection(DcMotorSimple.Direction.REVERSE);
         drivetrain.init(FrontLeft, FrontRight, BackLeft, BackRight);
+        shooter.init(FlyWheel, Transfer, TurretRot, ColorRange);
 
         telemetry.addData("Status", "Initialized");
         telemetry.update();
@@ -49,11 +53,13 @@ public class Tele_op extends LinearOpMode {
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
             telemetry.addData("Status", "Running");
+
             double x = gamepad1.left_stick_x;
             double y = -gamepad1.left_stick_y;
             double zr = gamepad1.right_stick_x;
             drivetrain.move(x, y, zr);
-            if (gamepad1.xWasPressed()) {
+
+            if (gamepad2.xWasPressed()) {
                 intake_forward = !intake_forward;
                 if (intake_backward) intake_backward = false;
                 if (intake_forward) {
@@ -62,7 +68,7 @@ public class Tele_op extends LinearOpMode {
                     Intake.setPower(0);
                 }
             }
-            if (gamepad1.yWasPressed()) {
+            if (gamepad2.dpadDownWasPressed()) {
                 intake_backward = !intake_backward;
                 if (intake_forward) intake_forward = false;
                 if (intake_backward) {
@@ -78,20 +84,30 @@ public class Tele_op extends LinearOpMode {
                 if (intake_speed < 1) intake_speed += 0.05;
             }
 
-            if (gamepad1.crossWasPressed()) {
-                FlyWheel.setPower(intake_speed);
+            if (gamepad2.leftBumperWasPressed()) {
+                if (shooter.speed > 0) shooter.speed -= 0.05;
             }
-            if (gamepad1.circleWasPressed()) {
-                FlyWheel.setPower(0);
+            if (gamepad2.rightBumperWasPressed()) {
+                if (shooter.speed < 1) shooter.speed += 0.05;
             }
 
-            Transfer.setPower(gamepad1.right_trigger);
+            if (gamepad2.crossWasPressed()) {
+                shooter.setSpeed();
+                shooter.spinup();
+            }
+            if (gamepad2.circleWasPressed()) {
+                shooter.spindown();
+            }
+            
+            shooter.turn(gamepad2.right_stick_x);
 
+            Transfer.setPower(gamepad2.right_trigger);
 
-            telemetry.addData("Transfer", gamepad1.right_trigger);
-            telemetry.addData("Transfer", Transfer.getPower());
+            telemetry.addData("TurnGain", shooter.turnGain);
+            telemetry.addData("ServoPos", TurretRot.getPosition());
+            telemetry.addData("ShooterSpeed", shooter.speed);
+            telemetry.addData("Flywheel speed", FlyWheel.getVelocity());
             telemetry.addData("Intake Speed", intake_speed);
-            servo1.setPower(gamepad1.right_stick_y);
             telemetry.update();
         }
     }
